@@ -1,6 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { readPages } from './content';
+import { rewriteMarkdownLinks } from './markdown-links';
 import { i18n, localeFromPath } from '../src/site/i18n';
 import { markdownFile } from '../src/site/paths';
 import { defaultSiteUrl } from './site-url';
@@ -45,16 +46,8 @@ async function readPage(slug: string): Promise<Page> {
     slug,
     title: data.title,
     description: data.description,
-    body: toMarkdown(source.slice(match[0].length).trim()),
+    body: toMarkdown(source.slice(match[0].length).trim(), slug),
   };
-}
-
-/** Resolves a router path to an absolute URL, preferring a page's Markdown. */
-function absolute(path: string): string {
-  const [pathname = '', hash] = path.split('#');
-  const slug = pathname.replace(/\/$/u, '');
-  const target = slugs.has(slug) ? markdownFile(slug) : pathname;
-  return `${site}${target}${hash === undefined ? '' : `#${hash}`}`;
 }
 
 const alerts: Record<string, string> = { info: 'NOTE', warn: 'WARNING' };
@@ -65,7 +58,7 @@ const alerts: Record<string, string> = { info: 'NOTE', warn: 'WARNING' };
  * each page describes it in text as well, and so are MDX comments; other MDX
  * components stay as JSX.
  */
-function toMarkdown(body: string): string {
+function toMarkdown(body: string, slug: string): string {
   let fence = '';
   let quote = false;
   const lines: string[] = [];
@@ -100,10 +93,7 @@ function toMarkdown(body: string): string {
       if (/^\{\/\*.*\*\/\}$/u.test(line.trim())) {
         continue;
       }
-      text = line.replace(
-        /(\]\(|href=["'])\/(?!\/)([^)"'\s]*)/gu,
-        (_, opening: string, path: string) => `${opening}${absolute(path)}`,
-      );
+      text = rewriteMarkdownLinks(line, slug, site, slugs);
     }
     lines.push(quote ? (text ? `> ${text}` : '>') : text);
   }
