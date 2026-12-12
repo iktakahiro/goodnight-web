@@ -37,7 +37,8 @@ export interface FeedOptions {
 }
 
 /**
- * Renders an RSS 2.0 feed of the published posts, newest first.
+ * Renders an RSS 2.0 feed of the published posts, newest first, breaking
+ * ties by slug in ascending code-unit order.
  *
  * Draft posts are left out, links are absolute URLs built from `siteUrl`, and
  * dates are in RFC 822 form (`Thu, 01 Oct 2026 00:00:00 GMT`). The channel's
@@ -49,7 +50,10 @@ export function renderRss(options: FeedOptions): string {
   const absolute = (path: string) => new URL(path, siteUrl).href;
   const published = posts
     .filter((post) => !post.data.draft)
-    .toSorted((a, b) => b.data.date.getTime() - a.data.date.getTime());
+    .toSorted((a, b) => {
+      const byDate = b.data.date.getTime() - a.data.date.getTime();
+      return byDate || (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0);
+    });
   const items = published.map((post) => {
     const link = escapeXml(absolute(options.postPath(post.slug)));
     const categories = (post.data.tags ?? [])
