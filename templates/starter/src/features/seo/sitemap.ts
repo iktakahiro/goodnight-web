@@ -19,14 +19,23 @@ export interface SitemapOptions {
   posts: SitemapPost[];
 }
 
-/** Maps a localized Astro route file to its URL path, excluding dynamic routes. */
+/** Maps a localized page to its URL path, skipping dynamic and ignored routes. */
 export function routeFilePath(file: string): string | undefined {
   const prefix = '/src/pages/[...lang]/';
   if (!file.startsWith(prefix) || !file.endsWith('.astro')) return undefined;
-  const route = file.slice(prefix.length, -'.astro'.length);
+  const route = file.slice(prefix.length);
   if (route.includes('[') || route.includes(']')) return undefined;
   const parts = route.split('/');
-  if (parts.at(-1) === 'index') parts.pop();
+  if (
+    parts.some(
+      (part) =>
+        part.startsWith('_') ||
+        (part.startsWith('.') && part !== '.well-known'),
+    )
+  )
+    return undefined;
+  const page = parts.pop()?.slice(0, -'.astro'.length);
+  if (page && page !== 'index') parts.push(page);
   return parts.length ? `/${parts.join('/')}/` : '/';
 }
 

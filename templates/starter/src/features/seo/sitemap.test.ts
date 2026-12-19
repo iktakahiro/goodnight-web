@@ -52,6 +52,22 @@ describe('renderSitemap', () => {
 });
 
 describe('routeFilePath', () => {
+  test('skips files and directories ignored by Astro routing', () => {
+    const prefix = '/src/pages/[...lang]/';
+    for (const file of [
+      'blog/_card.astro',
+      '_drafts/index.astro',
+      'news/.hidden/item.astro',
+      '.preview.astro',
+      '.well-known.astro',
+    ]) {
+      expect(routeFilePath(prefix + file)).toBeUndefined();
+    }
+    expect(routeFilePath(prefix + '.well-known/site_info.astro')).toBe(
+      '/.well-known/site_info/',
+    );
+  });
+
   test('maps static pages and skips dynamic routes', () => {
     expect(routeFilePath('/src/pages/[...lang]/index.astro')).toBe('/');
     expect(routeFilePath('/src/pages/[...lang]/about.astro')).toBe('/about/');
