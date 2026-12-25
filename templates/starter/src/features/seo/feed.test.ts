@@ -62,6 +62,17 @@ describe('renderRss', () => {
     expect(xml.match(/<item>/g)).toHaveLength(1);
   });
 
+  test('orders posts with the same publication date by slug', () => {
+    const posts = [post('zebra', '2026-10-01'), post('apple', '2026-10-01')];
+    const xml = renderRss({ ...options, posts });
+    expect(xml).toBe(renderRss({ ...options, posts: posts.toReversed() }));
+    expect(
+      [...xml.matchAll(/<item>[\s\S]*?<title>(.*?)<\/title>/g)].map(
+        (match) => match[1],
+      ),
+    ).toEqual(['Title apple', 'Title zebra']);
+  });
+
   test('uses absolute URLs for the channel, the feed itself, and posts', () => {
     const xml = renderRss({ ...options, posts: [post('a', '2026-10-01')] });
     expect(xml).toContain('<link>https://example.com/en/blog/</link>');
