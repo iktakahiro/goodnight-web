@@ -19,6 +19,7 @@ import { MotionConfig } from 'motion/react';
 import { heroTitleText, LandingHero } from '../site/landing/landing-hero';
 import { landingMdxComponents } from '../site/landing/landing-mdx-components';
 import { SiteFooter } from '../site/site-footer';
+import { SkipLink } from '../site/skip-link';
 
 /** Open Graph locale for each documentation language. */
 const openGraphLocales = { en: 'en_US', ja: 'ja_JP' } as const;
@@ -111,17 +112,20 @@ function Content() {
   const japanese = page.locale === 'ja';
   if (page.hero)
     return (
-      <HomeLayout {...homeLayoutOptions(page.slug)}>
-        {/* Motion follows the reduced motion setting; landing.css also shows
+      <>
+        <SkipLink />
+        <HomeLayout {...homeLayoutOptions(page.slug)}>
+          {/* Motion follows the reduced motion setting; landing.css also shows
             the final state then, and when scripting is off. */}
-        <MotionConfig reducedMotion='user'>
-          <div className='landing' id='main-content'>
-            <LandingHero page={page} />
-            <MDX components={landingMdxComponents} />
-          </div>
-          <SiteFooter japanese={japanese} />
-        </MotionConfig>
-      </HomeLayout>
+          <MotionConfig reducedMotion='user'>
+            <div className='landing' id='main-content'>
+              <LandingHero page={page} />
+              <MDX components={landingMdxComponents} />
+            </div>
+            <SiteFooter japanese={japanese} />
+          </MotionConfig>
+        </HomeLayout>
+      </>
     );
   return (
     <DocsLayout
@@ -129,9 +133,7 @@ function Content() {
       tree={groupSections(docsSection(source.getPageTree(page.locale)))}
     >
       <DocsPage toc={toc}>
-        <DocsTitle id='main-content' tabIndex={-1}>
-          {page.title}
-        </DocsTitle>
+        <DocsTitle>{page.title}</DocsTitle>
         <DocsDescription className='page-description'>
           {page.description}
         </DocsDescription>

@@ -19,6 +19,8 @@ for await (const file of new Bun.Glob('**/*.html').scan(`${root}/dist`)) {
   const html = await Bun.file(`${root}/dist/${file}`).text();
   const ids = new Set<string>();
   const links: string[] = [];
+  let skipLinkCount = 0;
+  let skipLinkText = '';
   let language = '';
   let title = '';
   let headings = 0;
@@ -41,6 +43,14 @@ for await (const file of new Bun.Glob('**/*.html').scan(`${root}/dist`)) {
     .on('a[href]', {
       element(element) {
         links.push(element.getAttribute('href') ?? '');
+      },
+    })
+    .on('a[href="#main-content"], a[href="#nd-page"]', {
+      element() {
+        skipLinkCount++;
+      },
+      text(chunk) {
+        skipLinkText += chunk.text;
       },
     })
     .on('img.hero-site-image', {
@@ -114,6 +124,12 @@ for await (const file of new Bun.Glob('**/*.html').scan(`${root}/dist`)) {
     .text();
   const pathname = `${base}${file === 'index.html' ? '' : file.replace(/index\.html$/u, '')}`;
   documents.set(pathname, { ids, links, alternates });
+  if (skipLinkCount !== 1)
+    errors.push(`${file}: expected one skip link, got ${skipLinkCount}`);
+  const expectedSkipText =
+    language === 'ja' ? '本文へスキップ' : 'skip to content';
+  if (skipLinkText.trim().toLowerCase() !== expectedSkipText)
+    errors.push(`${file}: skip link must be localized to ${language}`);
   if (language !== localeFromPath(file))
     errors.push(`${file}: incorrect html lang (${language})`);
   if (!title || headings !== 1)
